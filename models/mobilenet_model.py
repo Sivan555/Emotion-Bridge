@@ -20,12 +20,6 @@ def create_mobilenetv2_model(
         include_top = include_top,
     )
 
-    backbone = MobileNetV2(
-        input_shape = input_shape,
-        weights = weights,
-        include_top = include_top,
-    )
-
     backbone.name = "mobilenetv2_backbone"
     backbone.trainable = False
 
