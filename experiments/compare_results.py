@@ -27,9 +27,13 @@ def main():
         config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
         model_path = metrics_path.parent / "model.keras"
         parameter_count = load_model(model_path).count_params() if model_path.exists() else ""
-        rows.append({"experiment": config.get("name", metrics_path.parent.name),
-                     "model_type": config.get("model_type", "unknown"),
-                     "parameter_count": parameter_count, **metrics})
+        rows.append({
+            "experiment": config.get("name", metrics_path.parent.name),
+            "model_type": config.get("model_type", "unknown"),
+            "model_path": str(model_path.resolve()) if model_path.exists() else "",
+            "parameter_count": parameter_count,
+            **metrics
+        })
 
     if not rows:
         raise SystemExit(f"No metrics.json files found under {args.results_dir}. Run experiments first.")

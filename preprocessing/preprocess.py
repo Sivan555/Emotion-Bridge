@@ -48,16 +48,22 @@ def load_dataset(
     )
 
 
-def create_augmentation():
-    """Create a data augmentation pipeline."""
+from tensorflow.keras import layers
 
-    return tf.keras.Sequential(
+
+def create_augmentation(value_range=(0, 1)):
+    """Create data augmentation for the selected image input range."""
+    return layers.Sequential(
         [
             layers.RandomFlip("horizontal"),
             layers.RandomRotation(0.1),
             layers.RandomZoom(0.1),
-            layers.RandomContrast(0.1),
-        ]
+            layers.RandomContrast(
+                0.1,
+                value_range=value_range
+            ),
+        ],
+        name="data_augmentation",
     )
 
 

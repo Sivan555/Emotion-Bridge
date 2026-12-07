@@ -29,7 +29,7 @@ def run_experiment(name, config, output_root, seed=42, epochs=8):
         train_ds = prepare_cnn_dataset("train", shuffle=True)
         val_ds = prepare_cnn_dataset("val", shuffle=False)
         model = create_baseline_cnn(
-            augmentation=create_augmentation() if config.get("augmentation", True) else None,
+            augmentation=create_augmentation(value_range=(0, 1)) if config.get("augmentation", True) else None,
             learning_rate=config.get("learning_rate", 1e-3),
             kernel_size=config.get("kernel_size", 3),
             use_dropout=config.get("dropout", True),
@@ -39,15 +39,24 @@ def run_experiment(name, config, output_root, seed=42, epochs=8):
         fit_history = model.fit(
             train_ds, validation_data=val_ds, epochs=epochs,
             callbacks=[
-                ModelCheckpoint(run_dir / "model.keras", monitor="val_accuracy", save_best_only=True, mode="max"),
-                EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True),
+                ModelCheckpoint(
+                    run_dir / "model.keras",
+                    monitor="val_loss",
+                    save_best_only=True,
+                    mode="min",
+                ),
+                EarlyStopping(
+                    monitor="val_loss",
+                    patience=3,
+                    restore_best_weights=True,
+                ),
             ],
         )
     elif model_type == "mobilenet":
         train_ds = prepare_mobilenet_dataset("train", shuffle=True)
         val_ds = prepare_mobilenet_dataset("val", shuffle=False)
         model = create_mobilenetv2_model(
-            augmentation=create_augmentation() if config.get("augmentation", True) else None,
+            augmentation=create_augmentation(value_range=(-1, 1)) if config.get("augmentation", True) else None,
             learning_rate=config.get("learning_rate", 1e-4),
             use_classifier_dropout=config.get("classifier_dropout", True),
         )

@@ -1,116 +1,101 @@
 # Emotion-Bridge
 
-Emotion-Bridge is a facial emotion recognition (FER) project using the FER2013-style directory dataset. It contains two image-classification approaches:
+Emotion-Bridge is a facial-expression classification project built around the FER-2013 dataset. It compares two approaches for predicting seven expression labels:
 
-1. **Baseline CNN** — a convolutional neural network trained from scratch on 48 × 48 grayscale facial images.
-2. **MobileNetV2** — an ImageNet-pretrained convolutional network adapted to seven emotion classes using 224 × 224 RGB images.
+- **Baseline CNN:** trained from scratch using 48 × 48 grayscale images.
+- **MobileNetV2:** an ImageNet-pretrained model adapted to the seven classes using 224 × 224 RGB images.
 
-The project includes dataset preparation, model training, validation-based experiments, metric tables, learning curves, test-set evaluation, qualitative prediction examples, and real-time webcam inference.
+The project includes dataset preparation, model training, validation-based experiments, result tables, learning curves, test-set evaluation, prediction examples, and webcam inference.
 
-> **Important research practice:** Use the training split to fit models, the validation split to select configurations and compare experiments, and the test split only for final evaluation. Do not repeatedly tune models against test-set results.
+> **Important:** Train models with `data/train`, choose configurations using `data/val`, and use `data/test` only for the final evaluation. Do not repeatedly tune a model using test-set results.
 
 ---
 
-## Table of contents
+## Contents
 
 <details>
-<summary>Click to expand the contents</summary>
+<summary>Show table of contents</summary>
 
-**Project overview**
-- [Project structure](#project-structure)
-- [Emotion classes and dataset layout](#emotion-classes-and-dataset-layout)
-
-**Getting started**
-- [First-time setup on Windows](#first-time-setup-on-windows)
-- [Verify the dataset and preprocessing](#verify-the-dataset-and-preprocessing)
-
-**Training and experiments**
-- [Train the models](#train-the-models)
-- [Run the experiment studies](#run-the-experiment-studies)
-- [View results and plots](#view-results-and-plots)
-
-**Evaluation and application**
-- [Final test-set evaluation](#final-test-set-evaluation)
-- [Qualitative prediction and failure analysis](#qualitative-prediction-and-failure-analysis)
-- [Run webcam inference](#run-webcam-inference)
-
-**Reference**
-- [Code reference](#code-reference)
-- [Generated files](#generated-files)
-- [Troubleshooting](#troubleshooting)
-- [Research notes and limitations](#research-notes-and-limitations)
+- [1. Project structure](#1-project-structure)
+- [2. Dataset and emotion labels](#2-dataset-and-emotion-labels)
+  - [Create a validation split](#create-a-validation-split)
+- [3. Set up the project on Windows](#3-set-up-the-project-on-windows)
+- [4. Check the dataset and preprocessing](#4-check-the-dataset-and-preprocessing)
+- [5. Train the models](#5-train-the-models)
+- [6. Run the experiment studies](#6-run-the-experiment-studies)
+- [7. View tables and learning curves](#7-view-tables-and-learning-curves)
+- [8. Select a model using validation results](#8-select-a-model-using-validation-results)
+- [9. Run final test-set evaluation](#9-run-final-test-set-evaluation)
+- [10. Inspect prediction examples](#10-inspect-prediction-examples)
+- [11. Run webcam inference](#11-run-webcam-inference)
+- [12. Generated files](#12-generated-files)
+- [13. Code reference](#13-code-reference)
+- [14. Troubleshooting](#14-troubleshooting)
+- [15. Research notes and limitations](#15-research-notes-and-limitations)
 
 </details>
 
 ---
 
-## Project structure
+## 1. Project structure
 
-The main source files are organized by responsibility:
+The main folders and files are organized by responsibility:
 
 ```text
 Emotion-Bridge/
 │
 ├── data/
-│   ├── train/
-│   │   ├── angry/
-│   │   ├── disgust/
-│   │   ├── fear/
-│   │   ├── happy/
-│   │   ├── neutral/
-│   │   ├── sad/
-│   │   └── surprise/
-│   ├── val/
-│   │   └── [same seven class folders]
-│   └── test/
-│       └── [same seven class folders]
-│
-├── models/
-│   ├── baseline_cnn.py
-│   └── mobilenet_model.py
+│   ├── train/                  # Images used to train model weights
+│   ├── val/                    # Images used to compare/select models
+│   ├── test/                   # Held-out images for final evaluation
+│   └── inspect_data.py
 │
 ├── preprocessing/
-│   ├── preprocess.py
-│   ├── countDatasets.py
-│   ├── splitValidation.py
-│   └── test_preprocess.py
+│   ├── preprocess.py           # CNN and MobileNetV2 input pipelines
+│   ├── countDatasets.py        # Counts images in each split/class
+│   ├── splitValidation.py     # Creates the validation split
+│   └── test_preprocess.py      # Checks both input pipelines
+│
+├── models/
+│   ├── baseline_cnn.py         # CNN architecture
+│   └── mobilenet_model.py      # MobileNetV2 architecture/helpers
 │
 ├── training/
-│   ├── train_cnn.py
-│   └── train_mobilenet.py
-│
-├── evaluation/
-│   ├── metrics.py
-│   ├── evaluate.py
-│   ├── confusion_matrix.py
-│   ├── plot_history.py
-│   └── visualize_predictions.py
+│   ├── train_cnn.py            # Standalone CNN training
+│   └── train_mobilenet.py      # Standalone MobileNetV2 training
 │
 ├── experiments/
-│   ├── runner.py
-│   ├── run_model_comparison.py
-│   ├── run_ablation.py
-│   ├── run_sensitivity.py
-│   └── compare_results.py
+│   ├── runner.py               # Shared experiment training/evaluation
+│   ├── run_model_comparison.py # CNN vs. MobileNetV2
+│   ├── run_ablation.py         # CNN component ablations
+│   ├── run_sensitivity.py      # Learning-rate/kernel-size variations
+│   ├── compare_results.py      # Builds a comparison CSV
+│   └── select_best_model.py    # Ranks saved result CSVs
+│
+├── evaluation/
+│   ├── metrics.py              # Shared classification metrics
+│   ├── evaluate.py             # Final test-set evaluation
+│   ├── plot_history.py         # Training/validation curves
+│   ├── visualize_predictions.py# Test-image prediction examples
+│   └── confusion_matrix.py
 │
 ├── realtime/
-│   └── webcam_emotion.py
+│   └── webcam_emotion.py       # Webcam face detection/classification
 │
-├── view_results.py
-├── main.py
+├── view_results.py             # Displays the three experiment studies
 ├── README.md
 └── .gitignore
 ```
 
-Some files shown in this tree are generated only after running training or experiments (for example, `.keras` models, JSON histories, CSV result tables, and PNG plots). They should not normally be committed to Git.
+Generated models, histories, CSV files, and plots are created when you run training or experiments. They are not all present in a fresh copy of the source project.
 
 ---
 
-## Emotion classes and dataset layout
+## 2. Dataset and emotion labels
 
 The model predicts these seven classes:
 
-| Label | Emotion |
+| Label | Class |
 |---:|---|
 | 0 | angry |
 | 1 | disgust |
@@ -120,64 +105,67 @@ The model predicts these seven classes:
 | 5 | sad |
 | 6 | surprise |
 
-The preprocessing code expects the exact split folder names `train`, `val`, and `test`. Each split must contain one subfolder per emotion class:
+The preprocessing code expects this directory layout:
 
 ```text
+
 data/
 ├── train/
 │   ├── angry/
 │   ├── disgust/
-│   └── ...
+│   ├── fear/
+│   ├── happy/
+│   ├── neutral/
+│   ├── sad/
+│   └── surprise/
 ├── val/
-│   ├── angry/
-│   ├── disgust/
-│   └── ...
+│   └── [same seven class folders]
 └── test/
-    ├── angry/
-    ├── disgust/
-    └── ...
+    └── [same seven class folders]
 ```
 
-The directory names matter because `image_dataset_from_directory()` uses the subfolder names as class labels. Keep the same seven class folders in every split and ensure they map to the same class order.
+Keep the same class folders in all three splits. `image_dataset_from_directory()` derives labels from folder names, so consistent names and class ordering matter.
 
-The project preprocessing configuration currently uses:
+### Preprocessing settings
 
 | Setting | Baseline CNN | MobileNetV2 |
 |---|---|---|
 | Image size | 48 × 48 | 224 × 224 |
 | Color | Grayscale | RGB |
 | Batch size | 32 | 32 |
-| Pixel preprocessing | Scale to [0, 1] | MobileNetV2 `preprocess_input` |
+| Input scaling | Pixel values scaled to [0, 1] | MobileNetV2 `preprocess_input` |
 | Training shuffle | Enabled | Enabled |
 | Validation/test shuffle | Disabled | Disabled |
 
-### If you need to create a validation split
+### Create a validation split
 
-`preprocessing/splitValidation.py` moves 20% of the images in each class from `data/train/` into `data/val/`, using random seed 42.
-
-**Warning:** This script moves files; it does not copy them. Run it only once when creating a validation split. 
+If you have the original training data but no validation folder, run:
 
 ```powershell
 python -m preprocessing.splitValidation
 ```
 
-If your dataset already contains `train`, `val`, and `test`, skip this step.
+The script moves 20% of the images in each class from `data/train/` into `data/val/`. It uses random seed `42`. For a consistent split from the same starting dataset, sort both the class-folder listing and each filename list before shuffling. In `splitValidation.py`, use `sorted(os.listdir(train_dir))` in the class loop and `sorted(os.listdir(class_path))` when creating the image list.
+
+**Important:** This script moves files; it does not copy them. It checks whether `data/val/` already contains images and exits if it does. Run it only when creating the validation split for the first time. Do not delete the validation folder and rerun it unless you have restored the original, unsplit training data.
+
+If `data/train`, `data/val`, and `data/test` already exist and are populated, skip this step.
 
 ---
 
-## First-time setup on Windows
+## 3. Set up the project on Windows
 
-The instructions below use PowerShell and Python 3.12, which is the Python version used for the project's Windows environment. Run commands from the project root—the folder containing `README.md`.
+Use PowerShell and run the commands from the project root—the directory containing `README.md`.
 
-### 1. Install Python
+### Step 1: Check Python
 
-Install Python 3.12 if it is not already installed. Verify it in PowerShell:
+The project environment uses Python 3.12. Check that it is installed:
 
 ```powershell
 py -3.12 --version
 ```
 
-### 2. Create a virtual environment
+### Step 2: Create a virtual environment
 
 ```powershell
 py -3.12 -m venv .venv
@@ -189,237 +177,197 @@ Activate it:
 .\.venv\Scripts\Activate.ps1
 ```
 
-If PowerShell blocks activation because of the execution policy, you can avoid activation and call the virtual environment's Python executable directly:
+If PowerShell blocks activation because of its execution policy, use the environment's Python executable directly instead:
 
 ```powershell
 .\.venv\Scripts\python.exe --version
 ```
 
-If you choose this alternative, use `.\.venv\Scripts\python.exe` in place of `python` in the commands below.
+When using this alternative, replace `python` in the commands below with `\.venv\Scripts\python.exe`.
 
-### 3. Upgrade pip and install dependencies
+### Step 3: Install dependencies
 
 ```powershell
 python -m pip install --upgrade pip
 python -m pip install tensorflow opencv-python matplotlib scikit-learn pandas
 ```
 
-These packages provide:
-
-| Package | Purpose |
+| Package | Used for |
 |---|---|
-| `tensorflow` | Dataset pipelines, CNN and MobileNetV2 models, training, and inference |
-| `opencv-python` | Webcam capture, face detection, and display |
-| `matplotlib` | Learning curves, confusion matrices, and prediction contact sheets |
-| `scikit-learn` | Accuracy, precision, recall, F1, classification reports, and confusion matrices |
-| `pandas` | Reading and displaying experiment CSV files |
-| `numpy` | Numerical operations; installed as a TensorFlow dependency |
+| TensorFlow | Dataset pipelines, model creation, training, and inference |
+| OpenCV | Webcam capture and face detection |
+| Matplotlib | Learning curves, confusion matrices, and prediction contact sheets |
+| scikit-learn | Classification metrics and reports |
+| pandas | Reading and comparing experiment CSV files |
+| NumPy | Numerical operations; installed as a TensorFlow dependency |
 
-If the repository includes a maintained `requirements.txt`, use that file as the dependency source instead. The commands above are the direct package installation for the current scripts described here.
+### Step 4: Check the dataset
 
-### 4. Check the project folders
+Make sure the `data/train`, `data/val`, and `data/test` folders contain the seven emotion subfolders. Do not commit your `.venv` folder or local environment files.
 
-Make sure the dataset is present in `data/train`, `data/val`, and `data/test`, with the seven class subfolders in each split.
+---
 
-Do not commit private environment files, your virtual environment, or generated model files.
+## 4. Check the dataset and preprocessing
 
-### 5. Verify imports and dataset loading
+### Count images in each split
+
+```powershell
+python -m preprocessing.countDatasets
+```
+
+This reports the number of images in each class and the total number of images in the train, validation, and test splits.
+
+### Test both preprocessing pipelines
 
 ```powershell
 python -m preprocessing.test_preprocess
 ```
 
-The script loads one batch from each preprocessing pipeline and prints the image and label tensor shapes. Expected image batch shapes are similar to:
+Expected image batch shapes are:
 
 - CNN: `(32, 48, 48, 1)`
 - MobileNetV2: `(32, 224, 224, 3)`
 
-The final batch can contain fewer than 32 images.
+The final batch may contain fewer than 32 images. This command is a smoke test: it checks that the dataset loaders can read and transform images; it does not train either model.
 
 ---
 
-## Verify the dataset and preprocessing
+## 5. Train the models
 
-### Inspect the dataset folders
+Run training commands from the project root. The standalone scripts save `model.keras` and training metadata inside the output directory. Use separate output directories so the two models' histories and configuration files do not overwrite one another.
+
+### Train the baseline CNN
 
 ```powershell
-python -m data.inspect_data
+python -m training.train_cnn --epochs 20 --output-dir models/cnn_training
 ```
 
-This reports the number of images per class in the `train`, `val`, and `test` folders and gives overall split totals.
-
-### Test preprocessing pipelines
+After training, copy the saved model to the standard model filename used by evaluation and webcam commands:
 
 ```powershell
-python -m preprocessing.test_preprocess
+Copy-Item models/cnn_training/model.keras models/baseline_cnn.keras
 ```
 
-This confirms that the CNN and MobileNetV2 input pipelines can load and transform images.
-
----
-
-## Train the models
-
-Training commands should be run from the project root.
-
-### 1. Train the baseline CNN
+The CNN supports these configuration options:
 
 ```powershell
-python -m training.train_cnn --epochs 20
+python -m training.train_cnn --epochs 20 --learning-rate 0.001 --output-dir models/cnn_training
+python -m training.train_cnn --epochs 20 --kernel-size 5 --output-dir models/cnn_kernel5
+python -m training.train_cnn --epochs 20 --no-augmentation --output-dir models/cnn_no_augmentation
+python -m training.train_cnn --epochs 20 --no-dropout --output-dir models/cnn_no_dropout
+python -m training.train_cnn --epochs 20 --no-third-conv --output-dir models/cnn_no_third_conv
+python -m training.train_cnn --epochs 20 --pooling-head global_average --output-dir models/cnn_global_average
 ```
 
-The configurable CNN supports:
-- Learning-rate selection.
-- Convolution kernel-size selection.
-- Optional data augmentation.
-- Optional dropout.
-- Optional third convolutional layer.
-- Either Flatten or Global Average Pooling as the classifier head.
-- A fixed random seed for reproducibility.
+Options include learning rate, kernel size, augmentation, dropout, the third convolutional layer, and the classifier pooling head (`flatten` or `global_average`).
 
-Example variations:
+### Train MobileNetV2
 
 ```powershell
-python -m training.train_cnn --epochs 20 --learning-rate 0.001
-python -m training.train_cnn --epochs 20 --kernel-size 5
-python -m training.train_cnn --epochs 20 --no-augmentation
-python -m training.train_cnn --epochs 20 --no-dropout
-python -m training.train_cnn --epochs 20 --no-third-conv
-python -m training.train_cnn --epochs 20 --pooling-head global_average
+python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10 --output-dir models/mobilenet_training
 ```
 
-The CNN uses 48 × 48 grayscale images. Training saves a `.keras` model and training history/configuration files in its output directory (by default under `models/`).
-
-### 2. Train MobileNetV2
+Copy the trained model to the standard filename:
 
 ```powershell
-python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10
+Copy-Item models/mobilenet_training/model.keras models/mobilenetv2.keras
 ```
 
 MobileNetV2 training has two stages:
 
-1. **Classifier-head training:** the pretrained MobileNetV2 feature-extraction backbone is frozen while the new seven-class classification head learns.
-2. **Fine-tuning:** the selected top layers of the backbone are unfrozen and trained with a smaller learning rate.
+1. **Classifier-head training:** the pretrained MobileNetV2 backbone is frozen while the new seven-class classifier learns.
+2. **Fine-tuning:** selected top layers of the backbone are unfrozen and trained with a smaller learning rate.
 
 Useful options:
 
 ```powershell
-python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10
-python -m training.train_mobilenet --head-epochs 10 --head-only
-python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10 --unfreeze-layers 20
-python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10 --no-augmentation
+python -m training.train_mobilenet --head-epochs 10 --head-only --output-dir models/mobilenet_head_only
+python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10 --unfreeze-layers 20 --output-dir models/mobilenet_finetune20
+python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10 --no-augmentation --output-dir models/mobilenet_no_augmentation
 ```
 
-The first run may download pretrained ImageNet weights. This requires an internet connection. Later runs may use the cached weights.
-
-The current training script's default output file is `models/model.keras`. If you want to use the webcam script's default MobileNet path, copy or rename the trained model to `models/mobilenetv2.keras` after training, or change the webcam model path to match your chosen output file.
-
-### Training time
-
-Training time depends heavily on CPU/GPU hardware, batch throughput, image loading, and epoch count. MobileNetV2 at 224 × 224 is typically much slower than the 48 × 48 CNN. Start with a small smoke test before committing to a long run.
+The first run may download pretrained ImageNet weights and therefore requires an internet connection. MobileNetV2 uses larger images and will generally take longer to train than the baseline CNN.
 
 ---
 
-## Run the experiment studies
+## 6. Run the experiment studies
 
-The experiment scripts use a shared runner in `experiments/runner.py`. Each run saves its configuration, training history, model, and validation metrics under its own result folder.
+The experiment scripts use `experiments/runner.py`. Each experiment trains a configuration and evaluates it on the **validation split**. These experiments are for comparing configurations, not for final test-set reporting.
 
-**The experiment studies use the validation split.** They are for model/configuration selection, not final reporting on the held-out test set.
+For a quick smoke test, use a small epoch count. For a stronger comparison, use a consistent training budget and repeat important runs with multiple seeds where practical.
 
-For a quick smoke test, use 2 epochs. For final research comparisons, use a longer, consistent training budget and consider repeating key runs with multiple seeds.
-
-### 1. Model comparison: CNN vs. MobileNetV2
+### A. Model comparison: CNN vs. MobileNetV2
 
 ```powershell
 python -m experiments.run_model_comparison --epochs 10 --seed 42
 ```
 
-This trains:
-- `baseline_cnn`
-- `mobilenetv2`
-
-The MobileNetV2 epoch budget is divided between the classifier-head stage and fine-tuning stage. Its higher input resolution means it may take substantially longer than the baseline CNN.
-
-Output run folders:
+This runs the `baseline_cnn` and `mobilenetv2` configurations. Results are saved under:
 
 ```text
-results/
-└── algorithm_comparison/
-    ├── baseline_cnn/
-    └── mobilenetv2/
+results/algorithm_comparison/
+├── baseline_cnn/
+└── mobilenetv2/
 ```
 
-### 2. Ablation study
+Each run folder contains its model, configuration, history, and validation metrics.
+
+### B. Ablation study
 
 ```powershell
 python -m experiments.run_ablation --epochs 8 --seed 42
 ```
 
-The ablation script starts with one baseline CNN configuration and changes one component at a time:
+The ablation study changes one CNN component at a time:
 
-| Experiment | Change from full model |
+| Experiment | Change |
 |---|---|
 | `full_model` | Baseline configuration |
-| `without_augmentation` | Turns off data augmentation |
-| `without_dropout` | Turns off dropout |
+| `without_augmentation` | Disables data augmentation |
+| `without_dropout` | Disables dropout |
 | `without_third_conv` | Removes the third convolutional layer |
-| `global_average_pooling` | Replaces Flatten with Global Average Pooling |
+| `global_average_pooling` | Uses Global Average Pooling instead of Flatten |
 
-The combined table is saved to:
+Output table: `results/ablation/ablation_results.csv`.
 
-```text
-results/ablation/ablation_results.csv
-```
-
-Individual experiment folders contain files such as `model.keras`, `history.json`, `metrics.json`, and `config.json`.
-
-### 3. Hyperparameter sensitivity study
+### C. Hyperparameter sensitivity study
 
 ```powershell
 python -m experiments.run_sensitivity --epochs 8 --seed 42
 ```
 
-This is a one-factor-at-a-time study. It compares the baseline against:
+The current one-factor-at-a-time study compares the baseline with these variations:
+
 - Learning rate `0.0001`
 - Learning rate `0.0003`
 - Learning rate `0.003`
 - Kernel size `5`
 
-All other baseline settings are kept constant for each variation.
+Output table: `results/sensitivity/sensitivity_results.csv`.
 
-The combined table is saved to:
+The current models do not use image patches, so patch size is not a parameter in these experiments.
 
-```text
-results/sensitivity/sensitivity_results.csv
-```
+### D. Build the model-comparison CSV
 
-**Patch size is not included:** the current CNN and MobileNetV2 architectures do not use image patches as a tunable model parameter. Patch-size experiments would require adding a patch-based architecture such as a Vision Transformer.
-
-### 4. Build a model-comparison CSV
-
-After running the model comparison, create a comparison table from only those two model runs:
+After running the model comparison, collect its two run folders into one CSV:
 
 ```powershell
 python -m experiments.compare_results --results-dir results/algorithm_comparison --output results/comparison_table.csv
 ```
 
-The `--results-dir` argument is important. If you omit it, the collector's default is the entire `results/` directory and it recursively finds metrics from ablation and sensitivity runs too. Restricting it to `results/algorithm_comparison` keeps this CSV focused on the two algorithms.
-
-The comparison table includes parameter count and classification metrics.
+Using `--results-dir results/algorithm_comparison` keeps this table focused on the two model-comparison runs. If you omit that argument, the collector searches the broader `results/` directory and may include other experiment runs.
 
 ---
 
-## View results and plots
+## 7. View tables and learning curves
 
-### 1. Display all three studies separately
-
-From the project root:
+### Display the three experiment studies
 
 ```powershell
 python view_results.py
 ```
 
-The results viewer reads:
+The viewer reads these files independently:
 
 | Study | CSV file |
 |---|---|
@@ -427,116 +375,61 @@ The results viewer reads:
 | Ablation | `results/ablation/ablation_results.csv` |
 | Sensitivity | `results/sensitivity/sensitivity_results.csv` |
 
-It prints the columns, full tables, best accuracy, best macro F1, and rankings within each study. The model-comparison section filters to `baseline_cnn` and `mobilenetv2`.
+It prints the columns and results for each study, then reports the best accuracy and macro F1 within each table. If a CSV is missing, run its corresponding experiment first.
 
-If a CSV is missing, run the corresponding experiment or result-collection command first.
-
-### 2. Generate convergence curves
+### Generate training curves
 
 ```powershell
 python -m evaluation.plot_history
 ```
 
-The plotter searches `results/` recursively for `history.json` files and creates:
-- `accuracy_curve.png` — training and validation accuracy by epoch.
-- `loss_curve.png` — training and validation loss by epoch.
+By default, the plotter searches `results/` for `history.json` files and saves accuracy and loss plots alongside each history file:
 
-The MobileNetV2 experiment runner stores separate `head` and `fine_tune` histories in its JSON file. The plotter combines these stage histories for visualization.
+- `accuracy_curve.png`
+- `loss_curve.png`
 
-You can also specify particular history files:
-
-```powershell
-python -m evaluation.plot_history results/ablation/full_model/history.json
-```
-
-### What the curves mean
-
-- Training accuracy should generally increase as the model learns.
-- Validation accuracy estimates performance on images not used to update the weights.
-- Training loss should generally decrease.
-- Validation loss helps show whether improvements on training data are carrying over to unseen validation data.
-
-A widening gap between training and validation performance can be a sign of overfitting. A flat curve can indicate underfitting, an unsuitable learning rate, or insufficient training.
-
----
-
-## View results and plots
-
-### 1. Display all three studies separately
-
-From the project root:
-
-```powershell
-python view_results.py
-```
-
-The results viewer reads:
-
-| Study | CSV file |
-|---|---|
-| Model comparison | `results/comparison_table.csv` |
-| Ablation | `results/ablation/ablation_results.csv` |
-| Sensitivity | `results/sensitivity/sensitivity_results.csv` |
-
-It prints the columns, full tables, best accuracy, best macro F1, and rankings within each study. The model-comparison section filters to `baseline_cnn` and `mobilenetv2`.
-
-If a CSV is missing, run the corresponding experiment or result-collection command first.
-
-### 2. Generate convergence curves
-
-```powershell
-python -m evaluation.plot_history
-```
-
-The plotter searches `results/` recursively for `history.json` files and creates:
-- `accuracy_curve.png` — training and validation accuracy by epoch.
-- `loss_curve.png` — training and validation loss by epoch.
-
-The MobileNetV2 experiment runner stores separate `head` and `fine_tune` histories in its JSON file. The plotter combines these stage histories for visualization.
-
-You can also specify particular history files:
+You can also pass a specific history file:
 
 ```powershell
 python -m evaluation.plot_history results/ablation/full_model/history.json
 ```
 
-### What the curves mean
-
-- Training accuracy should generally increase as the model learns.
-- Validation accuracy estimates performance on images not used to update the weights.
-- Training loss should generally decrease.
-- Validation loss helps show whether improvements on training data are carrying over to unseen validation data.
-
-A widening gap between training and validation performance can be a sign of overfitting. A flat curve can indicate underfitting, an unsuitable learning rate, or insufficient training.
+Training accuracy/loss describe performance on training batches. Validation accuracy/loss show how the model performs on data that is not used to update its weights. A widening gap between training and validation performance can indicate overfitting.
 
 ---
 
-## Model selection using validation results
+## 8. Select a model using validation results
 
-Before performing the final test-set evaluation, select the best model configuration using validation results.
+The selection script can combine the three experiment tables and rank configurations using a validation metric:
 
-The project includes `experiments/select_best_model.py`, which compares the results from:
+```powershell
+python -m experiments.select_best_model --metrics-are-validation
+```
+
+By default, it looks for:
 
 - `results/comparison_table.csv`
 - `results/ablation/ablation_results.csv`
 - `results/sensitivity/sensitivity_results.csv`
 
-By default, the script selects the configuration with the highest validation macro F1.
-
-### Run model selection
-
-From the project root, run:
+The default ranking metric is **macro F1**. You can select a different metric:
 
 ```powershell
-python -m experiments.select_best_model --metric macro_f1 --metrics-are-validation
+python -m experiments.select_best_model --metric accuracy --metrics-are-validation
+python -m experiments.select_best_model --metric weighted_f1 --metrics-are-validation
 ```
+
+The `--metrics-are-validation` option is important because the current CSV columns use names such as `macro_f1` rather than explicitly naming the split. Use this option only after confirming that the values in those experiment CSVs were calculated on the validation split. The experiment runner does evaluate on validation data; do not use this flag for a CSV containing test-set metrics.
+
+The selection record is written to `results/best_model_selection.csv`. The script also attempts to identify the matching saved model. If it prints `NOT IDENTIFIED`, locate the matching `.keras` file from the source experiment folder and verify that it corresponds to the selected row before evaluating it. Do not guess a model path.
+
+**Model selection is not final evaluation.** It only selects a candidate using validation metrics. Run the test set once after selecting the final model/configuration.
 
 ---
 
+## 9. Run final test-set evaluation
 
-## Final test-set evaluation
-
-Only after selecting the model/configuration using validation results should you run final evaluation on `data/test`.
+Only after selecting the model/configuration using validation results should you evaluate it on `data/test`.
 
 ### Baseline CNN
 
@@ -546,18 +439,11 @@ python -m evaluation.evaluate --model models/baseline_cnn.keras --model-type cnn
 
 ### MobileNetV2
 
-Use the actual path where your MobileNetV2 model was saved:
-
 ```powershell
 python -m evaluation.evaluate --model models/mobilenetv2.keras --model-type mobilenet
 ```
 
-The evaluator produces:
-- A per-class classification report.
-- A confusion-matrix image.
-- A machine-readable metrics JSON file.
-
-By default, output is saved under:
+The evaluator produces a per-class classification report, a confusion-matrix image, and a machine-readable metrics JSON file. The default output folders are:
 
 ```text
 results/final_test/
@@ -571,30 +457,27 @@ results/final_test/
     └── metrics.json
 ```
 
-The confusion matrix shows which emotion classes are commonly confused. For example, a cell off the main diagonal indicates that images belonging to one actual class were predicted as another class.
+The confusion matrix shows which classes are predicted correctly and which classes are confused with one another. Off-diagonal cells represent incorrect predictions.
+
+If you selected a model saved under a different path, pass that exact path with `--model` instead of the standard filename above.
 
 ---
 
-## Qualitative prediction and failure analysis
+## 10. Inspect prediction examples
 
-To inspect actual test images and their predictions, run `evaluation.visualize_predictions`.
+The qualitative prediction script displays predictions for images from the held-out test split and writes a CSV plus an image contact sheet.
 
-### Baseline CNN example
+### Baseline CNN
 
 ```powershell
 python -m evaluation.visualize_predictions --model models/baseline_cnn.keras --model-type cnn --samples 24
 ```
 
-### MobileNetV2 example
+### MobileNetV2
 
 ```powershell
 python -m evaluation.visualize_predictions --model models/mobilenetv2.keras --model-type mobilenet --samples 24
 ```
-
-The script selects images from `data/test/<class>/`, runs model predictions, and creates:
-
-- `prediction_examples.csv` — image path, actual class, predicted class, confidence, and correctness.
-- `prediction_examples.png` — a contact sheet showing selected test images and their predictions.
 
 Default output:
 
@@ -604,24 +487,17 @@ results/qualitative/
 └── prediction_examples.png
 ```
 
-Use incorrect examples to investigate possible causes such as:
-- Similar-looking expressions across emotion classes.
-- Partial occlusion (for example, a hand covering part of the face).
-- Head pose or face alignment.
-- Lighting, contrast, or image quality.
-- Ambiguous or weak facial expressions.
-
-These are possible explanations, not proven causes. Inspect the actual misclassified images before making claims in a report.
+The CSV includes the image path, actual class, predicted class, confidence, and whether the prediction was correct. Inspect incorrect examples before suggesting possible causes such as occlusion, lighting, head pose, image quality, or ambiguous expressions. These are hypotheses, not proven explanations.
 
 ---
 
-## Run webcam inference
+## 11. Run webcam inference
 
-The webcam script uses OpenCV's Haar cascade face detector and a trained classifier to estimate the emotion of detected faces in live camera frames.
+The webcam script uses OpenCV's Haar cascade face detector and the selected trained model to estimate expression labels from live camera frames.
+
+Make sure the corresponding standard model file exists first.
 
 ### Baseline CNN
-
-Make sure `models/baseline_cnn.keras` exists, then run:
 
 ```powershell
 python -m realtime.webcam_emotion --model cnn
@@ -629,67 +505,25 @@ python -m realtime.webcam_emotion --model cnn
 
 ### MobileNetV2
 
-Make sure `models/mobilenetv2.keras` exists, then run:
-
 ```powershell
 python -m realtime.webcam_emotion --model mobilenet
 ```
 
-Optional camera index:
+To select a camera index:
 
 ```powershell
 python -m realtime.webcam_emotion --model cnn --camera 0
 ```
 
-Press `q` or `Esc` to close the webcam window.
+Press `q` or `Esc` to close the webcam window. The script flips the camera frame horizontally, detects faces, preprocesses each face for the selected architecture, and smooths predictions over a short rolling window.
 
-The script flips the webcam image horizontally, detects faces, preprocesses each face for the selected architecture, and averages prediction probabilities over a short rolling window to reduce frame-to-frame flicker.
-
-Webcam predictions are model estimates, not reliable measurements of a person's internal emotional state. Lighting, camera angle, occlusion, and domain differences can affect results.
+Webcam predictions are model estimates, not reliable measurements of a person's internal emotional state. Lighting, camera angle, occlusion, and differences between webcam images and the training dataset can affect results.
 
 ---
 
-## Code reference
+## 12. Generated files
 
-This section describes the original project files and the experiment/evaluation code added for the research workflow.
-
-### Original project code
-
-| File | Responsibility |
-|---|---|
-| `main.py` | Original project entrypoint placeholder. The current workflow is run through the specific module commands in this README. |
-| `data/inspect_data.py` | Counts images in the original dataset folder names. Its validation folder name is `validation`, so it may need updating for the current `val` split. |
-| `preprocessing/preprocess.py` | Central dataset loader and preprocessing pipelines for CNN and MobileNetV2; defines image sizes, batch size, seed, normalization, and augmentation. |
-| `preprocessing/countDatasets.py` | Counts images by emotion class across train, validation, and test splits. |
-| `preprocessing/splitValidation.py` | Moves a seeded 20% portion of each training class into the validation directory. This is a file-moving operation; run only once. |
-| `preprocessing/test_preprocess.py` | Smoke-tests both dataset pipelines and prints tensor shapes. |
-| `models/baseline_cnn.py` | Builds the configurable CNN, including convolution layers, pooling, dropout, Flatten/Global Average Pooling, and softmax classifier. |
-| `models/mobilenet_model.py` | Builds the MobileNetV2 transfer-learning model and provides compilation/fine-tuning helpers. |
-| `training/train_cnn.py` | Trains and saves the baseline CNN using training and validation data, callbacks, and a training history. |
-| `training/train_mobilenet.py` | Trains the MobileNetV2 classifier head and optionally fine-tunes selected backbone layers; saves model, configuration, and stage histories. |
-| `evaluation/evaluate.py` | Loads a saved model and evaluates it on the held-out test split; writes a classification report, confusion matrix, and structured metrics. |
-| `evaluation/confusion_matrix.py` | Original placeholder module; the implemented confusion-matrix workflow is in `evaluation/evaluate.py`. |
-| `realtime/webcam_emotion.py` | Runs live face detection and emotion classification using a webcam. |
-
-### Experiment and research code
-
-| File | Responsibility |
-|---|---|
-| `experiments/runner.py` | Shared experiment engine. Builds the selected model, trains it, saves artifacts, and evaluates it on the validation split. |
-| `experiments/run_model_comparison.py` | Runs baseline CNN and MobileNetV2 using selected configurations and a specified seed/epoch budget. |
-| `experiments/run_ablation.py` | Changes one CNN component at a time and writes `ablation_results.csv`. |
-| `experiments/run_sensitivity.py` | Runs one-factor-at-a-time learning-rate and kernel-size variations and writes `sensitivity_results.csv`. |
-| `experiments/compare_results.py` | Collects per-run `metrics.json` and `config.json` files into a CSV. Use `--results-dir results/algorithm_comparison` to restrict the table to the two algorithm runs. |
-| `evaluation/metrics.py` | Shared accuracy, macro precision/recall/F1, weighted precision/recall/F1, and sample-count calculation. |
-| `evaluation/plot_history.py` | Generates training/validation accuracy and loss curves from saved history JSON files. |
-| `evaluation/visualize_predictions.py` | Creates a CSV and contact sheet of real test-image predictions, including correct and incorrect examples. |
-| `view_results.py` | Displays model-comparison, ablation, and sensitivity CSVs as separate studies and ranks each study independently. |
-
----
-
-## Generated files
-
-Training and experiment runs create model artifacts and metadata. A typical experiment folder contains:
+Training and experiments create model files and metadata. A typical experiment output structure looks like this:
 
 ```text
 results/
@@ -706,24 +540,54 @@ results/
 │       └── config.json
 ├── ablation/
 │   ├── ablation_results.csv
-│   └── [one folder per ablation configuration]
+│   └── [one folder per configuration]
 ├── sensitivity/
 │   ├── sensitivity_results.csv
-│   └── [one folder per sensitivity configuration]
+│   └── [one folder per configuration]
 ├── comparison_table.csv
+├── best_model_selection.csv
 ├── final_test/
 └── qualitative/
 ```
 
-The exact set of files depends on which commands have been run. Keep generated files locally for analysis, but avoid committing large model files, caches, or the full generated results directory unless your team specifically requires them.
+Standalone training outputs are kept in their chosen output folders. The commands in [Train the models](#5-train-the-models) use separate folders under `models/` for this reason.
+
+The `.gitignore` excludes generated `.keras` models, the `results/` directory, Python caches, and virtual environments. Keep generated artifacts locally unless your project submission specifically requires them.
 
 ---
 
-## Troubleshooting
+## 13. Code reference
 
-### PowerShell says script execution is disabled
+| File | Purpose |
+|---|---|
+| `preprocessing/preprocess.py` | Loads datasets and prepares CNN/MobileNetV2 inputs, normalization, and augmentation. |
+| `preprocessing/countDatasets.py` | Counts images by class and split. |
+| `preprocessing/splitValidation.py` | Moves a seeded 20% portion of each training class into validation. |
+| `preprocessing/test_preprocess.py` | Smoke-tests both preprocessing pipelines. |
+| `models/baseline_cnn.py` | Defines the configurable CNN architecture. |
+| `models/mobilenet_model.py` | Defines the MobileNetV2 transfer-learning model and fine-tuning helpers. |
+| `training/train_cnn.py` | Runs standalone CNN training and saves model/history/configuration. |
+| `training/train_mobilenet.py` | Trains the MobileNetV2 classifier head and optionally fine-tunes backbone layers. |
+| `experiments/runner.py` | Shared experiment training and validation evaluation. |
+| `experiments/run_model_comparison.py` | Compares the CNN and MobileNetV2. |
+| `experiments/run_ablation.py` | Runs CNN ablation configurations. |
+| `experiments/run_sensitivity.py` | Runs learning-rate and kernel-size sensitivity configurations. |
+| `experiments/compare_results.py` | Collects run metadata and metrics into a comparison CSV. |
+| `experiments/select_best_model.py` | Selects the best configuration from result CSVs using a validation metric. |
+| `evaluation/metrics.py` | Calculates accuracy, precision, recall, F1, and sample counts. |
+| `evaluation/evaluate.py` | Evaluates a selected model on the test split. |
+| `evaluation/plot_history.py` | Creates training/validation accuracy and loss plots. |
+| `evaluation/visualize_predictions.py` | Creates qualitative prediction examples from test images. |
+| `view_results.py` | Displays comparison, ablation, and sensitivity tables separately. |
+| `realtime/webcam_emotion.py` | Runs webcam-based face detection and classification. |
 
-You can run the virtual environment's Python directly:
+---
+
+## 14. Troubleshooting
+
+### PowerShell blocks virtual-environment activation
+
+Use the environment's Python directly:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install tensorflow opencv-python matplotlib scikit-learn pandas
@@ -733,48 +597,50 @@ You can run the virtual environment's Python directly:
 ### `ModuleNotFoundError`
 
 Check that:
+
 1. PowerShell is in the project root.
 2. The virtual environment is active, or you are using `.venv\Scripts\python.exe`.
-3. The required packages have been installed in that environment.
+3. The required packages are installed in that environment.
 
 ### Dataset folder not found
 
-Check that the project uses `data/train`, `data/val`, and `data/test`. The current preprocessing code uses `val`, not `validation`.
+Check that the split names are exactly `train`, `val`, and `test`. The current preprocessing code uses `val`, not `validation`.
 
 ### Model file not found
 
-Check the exact path printed by the training script. The webcam script expects:
+Check the path passed to `--model`. The standard paths used by the evaluation and webcam examples are:
+
 - `models/baseline_cnn.keras`
 - `models/mobilenetv2.keras`
 
-The MobileNetV2 training script may save `models/model.keras` by default, so copy/rename it or update the webcam path.
+If you trained into a custom output folder, copy the resulting `model.keras` file to the standard path or pass its actual path to the command.
 
-### CSV file not found in `view_results.py`
+### A results CSV is missing
 
-Run the corresponding experiment first:
-- Model comparison CSV: run model comparison, then `experiments.compare_results`.
-- Ablation CSV: run `experiments.run_ablation`.
-- Sensitivity CSV: run `experiments.run_sensitivity`.
+Run the relevant experiment first:
 
-### MobileNetV2 takes much longer
+- Model comparison: run `experiments.run_model_comparison`, then `experiments.compare_results`.
+- Ablation: run `experiments.run_ablation`.
+- Sensitivity: run `experiments.run_sensitivity`.
 
-MobileNetV2 processes 224 × 224 RGB images and fine-tunes part of a pretrained network. It is expected to take longer than the smaller 48 × 48 CNN. Start with a short run to verify the pipeline.
+### MobileNetV2 is much slower than the CNN
+
+MobileNetV2 processes 224 × 224 RGB images and may fine-tune part of a pretrained network. It is expected to take longer than the 48 × 48 CNN. Start with a small epoch count to check that the pipeline works.
 
 ### TensorFlow informational messages
 
-Messages about oneDNN custom operations or CPU instruction optimizations are generally informational. They do not by themselves mean training failed. A Keras warning that `shuffle=True` is ignored when passing an already-created `tf.data.Dataset` is also not necessarily fatal; configure shuffling when constructing the dataset pipeline.
+Messages about oneDNN custom operations or CPU instruction optimizations are generally informational. They do not by themselves mean training failed. Check the final traceback or process exit code to determine whether a command actually failed.
 
 ---
 
-## Research notes and limitations
+## 15. Research notes and limitations
 
-1. **Short runs are smoke tests.** Two-epoch results are useful for checking that experiment scripts work, but they are not sufficient to establish a final model ranking.
-2. **Keep training budgets comparable.** Use the same split, seed, and appropriate epoch budget when comparing configurations. Record differences in architecture and input resolution.
-3. **Use multiple seeds for stronger evidence.** Repeat key configurations with several seeds and report mean ± standard deviation where practical.
-4. **Prioritize macro F1 alongside accuracy.** Macro F1 gives each emotion class equal weight and can reveal poor performance on less frequent classes. Weighted F1 reflects class frequency.
-5. **Do not tune on the test set.** Use validation metrics for configuration selection and reserve the test set for final evaluation.
-6. **Interpret ablations cautiously.** Removing augmentation or dropout may look better in a short run but may not generalize better after longer training.
-7. **Patch size is not currently applicable.** The current CNN and MobileNetV2 implementations do not use patch embeddings.
-8. **Qualitative explanations require inspection.** Occlusion, lighting, pose, and class ambiguity are hypotheses until the relevant misclassified images have been reviewed.
+1. **Short runs are smoke tests.** A two-epoch run can check that a script works, but it is not strong evidence for a final model ranking.
+2. **Keep comparisons fair.** Use the same data split and record the seed, training budget, and architecture differences.
+3. **Use multiple seeds when possible.** Repeating important configurations helps show whether a result is stable; report mean and standard deviation when appropriate.
+4. **Report macro F1 as well as accuracy.** Macro F1 gives each class equal weight and can expose poor performance on less frequent classes. Weighted F1 accounts for class frequency.
+5. **Do not tune on the test set.** Use validation results for model selection and reserve the test set for final evaluation.
+6. **Interpret ablations carefully.** A component that appears unhelpful in a short run may still improve generalization after longer training.
+7. **Patch size is not currently applicable.** The current CNN and MobileNetV2 architectures do not use image patches.
+8. **Inspect misclassified images.** Lighting, pose, occlusion, and class ambiguity are possible explanations, not conclusions, unless the examples have been reviewed.
 9. **Webcam output is not ground truth.** Facial-expression classification is imperfect and should not be treated as a definitive reading of a person's emotional state.
-

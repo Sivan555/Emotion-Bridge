@@ -23,14 +23,15 @@ if val_path.exists() and any(
 os.makedirs(val_dir, exist_ok=True)
 
 # Loop through each class
-for class_name in os.listdir(train_dir):
+for class_name in sorted(os.listdir(train_dir)):
 
     class_path = os.path.join(train_dir, class_name)
 
     if not os.path.isdir(class_path):
         continue
 
-    images = os.listdir(class_path)
+    # Get filenames in a consistent order before shuffling
+    images = sorted(os.listdir(class_path))
 
     # Shuffle images
     random.shuffle(images)
