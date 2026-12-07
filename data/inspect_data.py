@@ -1,6 +1,6 @@
 from pathlib import Path
 
-DATASET_FOLDERS = ["train", "test", "validation"]
+DATASET_FOLDERS = ["train", "test", "val"]
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 DATA_ROOT = Path(__file__).resolve().parent
 
