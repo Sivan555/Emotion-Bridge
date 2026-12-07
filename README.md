@@ -242,12 +242,6 @@ Run training commands from the project root. The standalone scripts save `model.
 python -m training.train_cnn --epochs 20 --output-dir models/cnn_training
 ```
 
-After training, copy the saved model to the standard model filename used by evaluation and webcam commands:
-
-```powershell
-Copy-Item models/cnn_training/model.keras models/baseline_cnn.keras
-```
-
 The CNN supports these configuration options:
 
 ```powershell
@@ -267,14 +261,7 @@ Options include learning rate, kernel size, augmentation, dropout, the third con
 python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10 --output-dir models/mobilenet_training
 ```
 
-Copy the trained model to the standard filename:
-
-```powershell
-Copy-Item models/mobilenet_training/model.keras models/mobilenetv2.keras
-```
-
 MobileNetV2 training has two stages:
-
 1. **Classifier-head training:** the pretrained MobileNetV2 backbone is frozen while the new seven-class classifier learns.
 2. **Fine-tuning:** selected top layers of the backbone are unfrozen and trained with a smaller learning rate.
 
