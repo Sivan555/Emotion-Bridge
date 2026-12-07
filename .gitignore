@@ -36,7 +36,9 @@ checkpoints/
 # Generated experiment results, metrics, plots, and prediction exports
 results/
 evaluation/*results*.txt
+evaluation/*mobilenet_results*.txt
 evaluation/*confusion_matrix*.png
+evaluation/*mobilenet_confusion_matrix*.png
 *.log
 
 
