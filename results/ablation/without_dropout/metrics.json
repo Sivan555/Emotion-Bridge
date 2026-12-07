@@ -1,0 +1,10 @@
+{
+  "accuracy": 0.4135168089183069,
+  "macro_precision": 0.33364972437826573,
+  "macro_recall": 0.33082757344462976,
+  "macro_f1": 0.3220002760417394,
+  "weighted_precision": 0.3892207982979588,
+  "weighted_recall": 0.4135168089183069,
+  "weighted_f1": 0.388534089045719,
+  "sample_count": 5741
+}

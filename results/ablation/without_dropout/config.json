@@ -1,0 +1,12 @@
+{
+  "model_type": "cnn",
+  "learning_rate": 0.001,
+  "kernel_size": 3,
+  "augmentation": true,
+  "dropout": false,
+  "third_conv": true,
+  "pooling_head": "flatten",
+  "name": "without_dropout",
+  "seed": 42,
+  "epochs": 2
+}

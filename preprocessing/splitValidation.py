@@ -2,10 +2,22 @@ import os
 import shutil
 import random
 
+from pathlib import Path
+
 random.seed(42)
 
 train_dir = "data/train"
 val_dir = "data/val"
+
+val_path = Path(val_dir)
+
+# Check whether the validation set already contains images.
+if val_path.exists() and any(
+    file.is_file() for file in val_path.rglob("*")
+):
+    print("Validation set already exists and contains images.")
+    print("Skipping split to prevent moving training images again.")
+    raise SystemExit(0)
 
 # Create validation directory
 os.makedirs(val_dir, exist_ok=True)
