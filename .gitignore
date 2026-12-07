@@ -24,7 +24,7 @@ dist/
 .ipynb_checkpoints/
 
 # TensorFlow / Keras generated models and checkpoints
-
+*.keras
 *.h5
 *.hdf5
 *.ckpt
@@ -33,7 +33,11 @@ dist/
 saved_model/
 checkpoints/
 
-
+# Generated experiment results, metrics, plots, and prediction exports
+results/
+evaluation/*results*.txt
+evaluation/*confusion_matrix*.png
+*.log
 
 
 # Local configuration and secrets
