@@ -212,7 +212,7 @@ Make sure the `data/train`, `data/val`, and `data/test` folders contain the seve
 ### Count images in each split
 
 ```powershell
-python -m preprocessing.countDatasets
+python data/inspect_data.py
 ```
 
 This reports the number of images in each class and the total number of images in the train, validation, and test splits.
@@ -234,12 +234,21 @@ The final batch may contain fewer than 32 images. This command is a smoke test: 
 
 ## 5. Train the models
 
-Run training commands from the project root. The standalone scripts save `model.keras` and training metadata inside the output directory. Use separate output directories so the two models' histories and configuration files do not overwrite one another.
+Run training commands from the project root.
+
+The standalone training scripts save their models to the following default paths:
+
+- CNN: `models/baseline_cnn.keras`
+- MobileNetV2: `models/mobilenetv2.keras`
+
+The `--output-dir` argument specifies the model file path, despite its name. When overriding the default, provide a `.keras` filename rather than a directory.
+
+The standalone training scripts are separate from the experiment workflow in Section 6. You do not need to run them before conducting the model comparison, ablation, or sensitivity experiments.
 
 ### Train the baseline CNN
 
 ```powershell
-python -m training.train_cnn --epochs 20 --output-dir models/cnn_training
+python -m training.train_cnn --epochs 20 --output-dir models/cnn_training.keras
 ```
 
 The CNN supports these configuration options:
@@ -258,7 +267,7 @@ Options include learning rate, kernel size, augmentation, dropout, the third con
 ### Train MobileNetV2
 
 ```powershell
-python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10 --output-dir models/mobilenet_training
+python -m training.train_mobilenet --head-epochs 5 --fine-tune-epochs 10 --output-dir models/mobilenet_training.keras
 ```
 
 MobileNetV2 training has two stages:
@@ -387,50 +396,92 @@ Training accuracy/loss describe performance on training batches. Validation accu
 
 ## 8. Select a model using validation results
 
-The selection script can combine the three experiment tables and rank configurations using a validation metric:
+After completing the model comparison, ablation, and sensitivity experiments, select the best configuration using validation macro F1.
+
+Run:
 
 ```powershell
 python -m experiments.select_best_model --metrics-are-validation
 ```
 
-By default, it looks for:
+The selection script reads:
 
 - `results/comparison_table.csv`
 - `results/ablation/ablation_results.csv`
 - `results/sensitivity/sensitivity_results.csv`
 
-The default ranking metric is **macro F1**. You can select a different metric:
+The default selection metric is **macro F1**. Macro F1 is used because it gives equal importance to each of the seven emotion categories.
+
+Alternative metrics can be selected:
 
 ```powershell
 python -m experiments.select_best_model --metric accuracy --metrics-are-validation
 python -m experiments.select_best_model --metric weighted_f1 --metrics-are-validation
 ```
 
-The `--metrics-are-validation` option is important because the current CSV columns use names such as `macro_f1` rather than explicitly naming the split. Use this option only after confirming that the values in those experiment CSVs were calculated on the validation split. The experiment runner does evaluate on validation data; do not use this flag for a CSV containing test-set metrics.
+The `--metrics-are-validation` option confirms that unprefixed metric columns, such as `macro_f1`, contain validation results rather than test results. The experiment runner evaluates each configuration using the validation split.
 
-The selection record is written to `results/best_model_selection.csv`. The script also attempts to identify the matching saved model. If it prints `NOT IDENTIFIED`, locate the matching `.keras` file from the source experiment folder and verify that it corresponds to the selected row before evaluating it. Do not guess a model path.
+### Understanding the selected model
 
-**Model selection is not final evaluation.** It only selects a candidate using validation metrics. Run the test set once after selecting the final model/configuration.
+The selector identifies the highest-performing experiment configuration and attempts to locate its saved `.keras` model.
 
----
+It first checks the `model_path` column in the comparison CSV. For ablation and sensitivity experiments, it identifies the model using the source experiment folder.
+
+The selection record is saved to:
+
+`results/best_model_selection.csv`
+
+Important columns include:
+
+| Column | Description |
+|---|---|
+| `experiment` | Name of the selected configuration |
+| `model_type` | CNN or MobileNetV2 |
+| `selected_metric` | Metric used for selection |
+| `selected_model_path` | Full path to the selected model |
+| `model_path_note` | How the model path was identified |
+
+Before proceeding, verify that `selected_model_path` points to an existing `.keras` file.
+
+If the path is empty or the selector reports `NOT IDENTIFIED`, do not guess which model to evaluate.
+
+**Important:** The selector does not train a new model. It identifies an already-trained model saved by the experiment runner. Model selection uses validation results only; the test set is reserved for final evaluation.
 
 ## 9. Run final test-set evaluation
 
-Only after selecting the model/configuration using validation results should you evaluate it on `data/test`.
+After selecting the best configuration using validation results, evaluate its saved model on the held-out test set.
 
-### Baseline CNN
+First, open:
+
+`results/best_model_selection.csv`
+
+Copy the exact path from the `selected_model_path` column.
+
+Use the appropriate model type based on the `model_type` column.
+
+### If the selected model is a CNN
 
 ```powershell
-python -m evaluation.evaluate --model models/baseline_cnn.keras --model-type cnn
+python -m evaluation.evaluate --model "PASTE_SELECTED_MODEL_PATH_HERE" --model-type cnn
 ```
 
-### MobileNetV2
+### If the selected model is MobileNetV2
 
 ```powershell
-python -m evaluation.evaluate --model models/mobilenetv2.keras --model-type mobilenet
+python -m evaluation.evaluate --model "PASTE_SELECTED_MODEL_PATH_HERE" --model-type mobilenet
 ```
 
-The evaluator produces a per-class classification report, a confusion-matrix image, and a machine-readable metrics JSON file. The default output folders are:
+Replace `PASTE_SELECTED_MODEL_PATH_HERE` with the actual path from the selection CSV.
+
+The explicit `--model-type` argument is important because experiment-generated models are named `model.keras`, so their architecture cannot reliably be identified from their filenames.
+
+The evaluator produces:
+
+- A per-class classification report.
+- A confusion matrix image.
+- A machine-readable metrics JSON file.
+
+The default output folders are:
 
 ```text
 results/final_test/
@@ -443,6 +494,8 @@ results/final_test/
     ├── confusion_matrix.png
     └── metrics.json
 ```
+
+Only evaluate the selected model for the final reported test results. Do not use test performance to choose between configurations.
 
 The confusion matrix shows which classes are predicted correctly and which classes are confused with one another. Off-diagonal cells represent incorrect predictions.
 

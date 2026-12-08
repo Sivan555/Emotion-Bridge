@@ -125,19 +125,10 @@ def main():
 
             histories.extend(search_dir.rglob("history.json"))
 
+            # Include standalone MobileNetV2 histories.
             for head_path in search_dir.rglob("head_history.json"):
                 if not (head_path.parent / "history.json").exists():
                     histories.append(head_path)
-
-        histories = sorted(set(histories))
-
-        # Include combined experiment histories.
-        histories = list(search_dir.rglob("history.json"))
-
-        # Include standalone MobileNetV2 histories.
-        for head_path in search_dir.rglob("head_history.json"):
-            if not (head_path.parent / "history.json").exists():
-                histories.append(head_path)
 
         histories = sorted(set(histories))
 

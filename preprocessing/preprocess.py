@@ -53,7 +53,7 @@ from tensorflow.keras import layers
 
 def create_augmentation(value_range=(0, 1)):
     """Create data augmentation for the selected image input range."""
-    return layers.Sequential(
+    return tf.keras.Sequential(
         [
             layers.RandomFlip("horizontal"),
             layers.RandomRotation(0.1),
